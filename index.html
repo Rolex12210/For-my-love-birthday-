@@ -27,6 +27,17 @@
     padding:24px;text-align:center;opacity:0;visibility:hidden;transition:opacity 1.6s ease,visibility 1.6s}
   .screen.on{opacity:1;visibility:visible}
 
+  /* petals */
+  #petals{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+  .petal{position:absolute;top:0;will-change:transform;animation:fall linear infinite}
+  .petal i{display:block;width:100%;height:100%;border-radius:150% 0 150% 0;
+    background:linear-gradient(135deg,#f6c3cf,#c25a74);animation:sway ease-in-out infinite alternate}
+  .word{position:absolute;top:0;white-space:nowrap;font-family:var(--display);color:var(--rose);
+    text-shadow:0 0 14px rgba(233,184,192,.55);animation:fall linear 1 forwards;will-change:transform}
+  @keyframes fall{from{transform:translate3d(0,-12vh,0) rotate(0)}to{transform:translate3d(var(--dx),112vh,0) rotate(var(--rot))}}
+  @keyframes sway{from{transform:translateX(-14px) rotateY(0)}to{transform:translateX(14px) rotateY(60deg)}}
+  @media (prefers-reduced-motion:reduce){#petals{display:none}}
+
   /* gate */
   h1{font-family:var(--display);font-weight:700;font-size:clamp(3rem,16vw,5.5rem);color:var(--rose);margin-bottom:2.2rem;
      text-shadow:0 0 40px rgba(233,184,192,.35)}
@@ -89,6 +100,7 @@
 </head>
 <body>
 <div class="glow"></div>
+<div id="petals" aria-hidden="true"></div>
 <button id="mute" aria-label="الصوت">🔊</button>
 
 <section id="gate" class="screen on">
@@ -131,6 +143,18 @@ const CONFIG = {
   song: "song.mp3",                       // ضع الأغنية بنفس المجلد بهذا الاسم
   photos: Array.from({length:10},(_,i)=>`${i+1}.jpg`),   // 1.jpg ... 10.jpg بنفس مكان index.html
   captions: ["","","","","","","","","",""],                    // تعليق اختياري تحت كل صورة
+  fallingWords: [                          // كلمات تنزل مع الصور
+    "احبج بنين",
+    "عيد ميلاد سعيد شعنونتي",
+    "احلى اميرة بالعالم",
+    "احلى بنوتة",
+    "احلى حبيبة لمصطفى",
+    "اجمل امرأة شهدها العالم",
+    "شكرا لوجودج بحياتي",
+    "I love you banen",
+    "انتِ الي وبس شعنوني",
+    "احبك بروحي قبل قلبي❤️"
+  ],
   secondsPerPhoto: 4.5,
   message: [
     "اكتب هنا الفقرة الأولى من كلامك.",
@@ -140,6 +164,43 @@ const CONFIG = {
   signature: "حضل احبج لاخر دگت قلب عندي مصطفى ❤️🤍"
 };
 /* ======================== */
+
+
+// بتلات ورد تنزل بهدوء
+(function(){
+  const box = document.getElementById('petals');
+  const n = innerWidth < 600 ? 28 : 42;
+  for (let i = 0; i < n; i++){
+    const d = document.createElement('div');
+    d.className = 'petal';
+    const size = 10 + Math.random() * 14;
+    d.style.cssText = `left:${Math.random()*100}%;width:${size}px;height:${size*1.15}px;` +
+      `opacity:${.28 + Math.random()*.32};filter:blur(${(1 + Math.random()*3).toFixed(1)}px);` +
+      `--dx:${(Math.random()*160-80).toFixed(0)}px;--rot:${(Math.random()*540-270).toFixed(0)}deg;` +
+      `animation-duration:${(13 + Math.random()*11).toFixed(1)}s;animation-delay:-${(Math.random()*24).toFixed(1)}s`;
+    const p = document.createElement('i');
+    p.style.animationDuration = (2.5 + Math.random()*2.5).toFixed(1) + 's';
+    d.appendChild(p);
+    box.appendChild(d);
+  }
+})();
+
+
+// كلمات تنزل مع تقليب الصور
+let wordTimer, wordIdx = 0;
+function spawnWord(){
+  const list = CONFIG.fallingWords; if (!list.length) return;
+  const d = document.createElement('div');
+  d.className = 'word';
+  d.textContent = list[wordIdx++ % list.length];
+  d.style.cssText = `left:${8 + Math.random()*42}%;font-size:${(1.15 + Math.random()*.45).toFixed(2)}rem;` +
+    `opacity:${(.6 + Math.random()*.25).toFixed(2)};--dx:${(Math.random()*60-30).toFixed(0)}px;` +
+    `--rot:${(Math.random()*12-6).toFixed(0)}deg;animation-duration:${(10 + Math.random()*4).toFixed(1)}s`;
+  d.addEventListener('animationend', () => d.remove());
+  document.getElementById('petals').appendChild(d);
+}
+function startWords(){ spawnWord(); wordTimer = setInterval(spawnWord, 2300); }
+function stopWords(){ clearInterval(wordTimer); }
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -175,6 +236,7 @@ $('yes').onclick = async () => {
 
   // فلاش باك
   show('memories');
+  startWords();
   const frame = $('frame'), ph = $('ph'), cap = $('cap');
   for (let i = 0; i < CONFIG.photos.length; i++){
     frame.classList.remove('show'); await sleep(1400);
@@ -190,6 +252,7 @@ $('yes').onclick = async () => {
     await sleep(CONFIG.secondsPerPhoto * 1000);
   }
   frame.classList.remove('show'); await sleep(1400);
+  stopWords();
   hide('memories'); await sleep(1800);
 
   // الظرف
