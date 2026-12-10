@@ -50,6 +50,28 @@
   #frame img{width:100%;height:100%;object-fit:cover;display:block}
   #cap{position:absolute;bottom:10px;inset-inline:0;color:#4a2a36;font-family:var(--display);font-size:1.15rem}
 
+  /* envelope */
+  #env{position:relative;width:min(80vw,320px);aspect-ratio:3/2;cursor:pointer;
+    filter:drop-shadow(0 18px 40px rgba(0,0,0,.6));transition:opacity 1.8s ease,transform 1.8s ease;
+    animation:float 5s ease-in-out infinite}
+  @keyframes float{50%{translate:0 -8px}}
+  #env.gone{opacity:0;transform:scale(1.15)}
+  #env>div{position:absolute;inset:0;border-radius:6px}
+  .e-back{background:#6f1628}
+  .e-paper{background:var(--pearl);inset:10px 14px!important;transition:transform 1.2s ease .5s;z-index:1}
+  #env.open .e-paper{transform:translateY(-38%)}
+  .e-front{background:linear-gradient(160deg,#b02a45,#8c1d33);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%);z-index:2}
+  .e-flap{background:linear-gradient(180deg,#c13650,#a3243d);clip-path:polygon(0 0,100% 0,50% 60%);
+    transform-origin:top;transition:transform 1s ease,z-index 0s .5s;z-index:3}
+  #env.open .e-flap{transform:rotateX(180deg);z-index:0}
+  .e-name{inset:auto 0 14% 0!important;top:auto;text-align:center;z-index:4;font-family:var(--display);
+    font-size:clamp(1.7rem,8vw,2.3rem);color:var(--gold);text-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}
+  .e-seal{inset:auto!important;width:44px;height:44px;left:calc(50% - 22px);top:calc(56% - 30px);border-radius:50%!important;
+    background:radial-gradient(circle at 35% 30%,#e8c79a,#b48a55);color:var(--wine);display:flex;align-items:center;
+    justify-content:center;font-size:1.3rem;z-index:5;transition:opacity .5s;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+  #env.open .e-seal{opacity:0}
+  #hint{margin-top:2.2rem;font-family:var(--display);color:var(--rose);font-size:1.3rem;opacity:.8;transition:opacity 1s}
+
   /* letter */
   #letter{justify-content:flex-start;overflow-y:auto;padding-top:12vh;padding-bottom:12vh}
   #letter h2{font-family:var(--display);font-size:clamp(1.9rem,8vw,2.8rem);color:var(--gold);margin-bottom:2rem}
@@ -83,6 +105,18 @@
   <div id="frame"><div class="ph" id="ph"></div><div id="cap"></div></div>
 </section>
 
+<section id="envScreen" class="screen">
+  <div id="env" role="button" tabindex="0" aria-label="افتحي الظرف">
+    <div class="e-back"></div>
+    <div class="e-paper"></div>
+    <div class="e-front"></div>
+    <div class="e-flap"></div>
+    <div class="e-name">إلى بنين</div>
+    <div class="e-seal">♥</div>
+  </div>
+  <p id="hint">دوسي على الظرف</p>
+</section>
+
 <section id="letter" class="screen">
   <h2>كلام خارج من قلبي لكِ</h2>
   <div id="msg"></div>
@@ -95,7 +129,7 @@
 /* ===== عدّل هنا فقط ===== */
 const CONFIG = {
   song: "song.mp3",                       // ضع الأغنية بنفس المجلد بهذا الاسم
-  photos: Array.from({length:10},(_,i)=>`${i+1}.jpg`),   // photos/1.jpg ... photos/10.jpg
+  photos: Array.from({length:10},(_,i)=>`${i+1}.jpg`),   // 1.jpg ... 10.jpg بنفس مكان index.html
   captions: ["","","","","","","","","",""],                    // تعليق اختياري تحت كل صورة
   secondsPerPhoto: 4.5,
   message: [
@@ -103,7 +137,7 @@ const CONFIG = {
     "اكتب هنا الفقرة الثانية.",
     "واكتب هنا الفقرة الثالثة."
   ],
-  signature: "من مصطفى 🤍"
+  signature: "حضل احبج لاخر دگت قلب عندي مصطفى ❤️🤍"
 };
 /* ======================== */
 
@@ -157,6 +191,18 @@ $('yes').onclick = async () => {
   }
   frame.classList.remove('show'); await sleep(1400);
   hide('memories'); await sleep(1800);
+
+  // الظرف
+  show('envScreen');
+  const env = $('env');
+  await new Promise(res => {
+    env.addEventListener('click', res, {once:true});
+    env.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') res(); }, {once:true});
+  });
+  $('hint').style.opacity = 0;
+  env.classList.add('open'); await sleep(2200);
+  env.classList.add('gone'); await sleep(1900);
+  hide('envScreen'); await sleep(1800);
 
   // الرسالة
   show('letter');
