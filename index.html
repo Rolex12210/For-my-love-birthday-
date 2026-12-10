@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>إلج 🤍</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#1b1220; --plum:#2c1a33; --rose:#e9b8c0; --pearl:#f7ebe6; --gold:#d8b98c; --wine:#7a2e45;
+    --display:'Aref Ruqaa','Amiri',serif; --body:'Amiri','Aref Ruqaa',serif;
+  }
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(ellipse at 50% 30%,var(--plum),var(--night) 70%);
+    color:var(--pearl);font-family:var(--body);overflow:hidden;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .glow{position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(circle at 50% 110%,rgba(233,184,192,.18),transparent 55%);
+    animation:breathe 7s ease-in-out infinite}
+  @keyframes breathe{50%{opacity:.45}}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:24px;text-align:center;opacity:0;visibility:hidden;transition:opacity 1.6s ease,visibility 1.6s}
+  .screen.on{opacity:1;visibility:visible}
+
+  /* gate */
+  h1{font-family:var(--display);font-weight:700;font-size:clamp(3rem,16vw,5.5rem);color:var(--rose);margin-bottom:2.2rem;
+     text-shadow:0 0 40px rgba(233,184,192,.35)}
+  .choices{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center}
+  button{font-family:var(--display);font-size:1.4rem;padding:.7rem 2rem;border-radius:999px;cursor:pointer;
+    border:1px solid var(--rose);background:transparent;color:var(--pearl);transition:background .4s,transform .3s}
+  #yes{background:var(--wine);border-color:var(--wine)}
+  #yes:hover{background:#923754;transform:scale(1.05)}
+  #no{transition:left .35s ease,top .35s ease,background .4s}
+  button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+  /* love line */
+  .big{font-family:var(--display);font-size:clamp(2.4rem,12vw,4.5rem);color:var(--rose);line-height:1.5}
+
+  /* memories */
+  #frame{width:min(78vw,340px);aspect-ratio:3/4;background:var(--pearl);padding:12px 12px 44px;border-radius:4px;
+    box-shadow:0 20px 60px rgba(0,0,0,.55);transform:rotate(-2deg);opacity:0;transition:opacity 1.4s ease;position:relative}
+  #frame.show{opacity:1}
+  #frame .ph{width:100%;height:100%;border-radius:2px;background:linear-gradient(160deg,#3a2243,#7a2e45);
+    display:flex;align-items:center;justify-content:center;font-size:3rem;overflow:hidden}
+  #frame img{width:100%;height:100%;object-fit:cover;display:block}
+  #cap{position:absolute;bottom:10px;inset-inline:0;color:#4a2a36;font-family:var(--display);font-size:1.15rem}
+
+  /* letter */
+  #letter{justify-content:flex-start;overflow-y:auto;padding-top:12vh;padding-bottom:12vh}
+  #letter h2{font-family:var(--display);font-size:clamp(1.9rem,8vw,2.8rem);color:var(--gold);margin-bottom:2rem}
+  #msg{max-width:30rem;font-size:clamp(1.3rem,5vw,1.65rem);line-height:2.1}
+  #msg p{margin-bottom:1.4rem;opacity:0;transition:opacity 2.2s ease}
+  #msg p.in{opacity:1}
+  #sign{font-family:var(--display);color:var(--rose);font-size:1.6rem;margin-top:1rem;opacity:0;transition:opacity 2.5s}
+  #sign.in{opacity:1}
+
+  #mute{position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:14px;z-index:5;font-size:1.2rem;padding:.4rem .8rem;
+    opacity:0;pointer-events:none;transition:opacity 1s}
+  #mute.on{opacity:.7;pointer-events:auto}
+  @media (prefers-reduced-motion:reduce){.glow{animation:none}}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<button id="mute" aria-label="الصوت">🔊</button>
+
+<section id="gate" class="screen on">
+  <h1>تحبيني؟</h1>
+  <div class="choices">
+    <button id="yes">إي أحبك</button>
+    <button id="no">لا ما أحبك</button>
+  </div>
+</section>
+
+<section id="love" class="screen"><p class="big">أموت عليج</p></section>
+
+<section id="memories" class="screen">
+  <div id="frame"><div class="ph" id="ph"></div><div id="cap"></div></div>
+</section>
+
+<section id="letter" class="screen">
+  <h2>كلام خارج من قلبي لكِ</h2>
+  <div id="msg"></div>
+  <p id="sign"></p>
+</section>
+
+<audio id="song" loop preload="auto"></audio>
+
+<script>
+/* ===== عدّل هنا فقط ===== */
+const CONFIG = {
+  song: "song.mp3",                       // ضع الأغنية بنفس المجلد بهذا الاسم
+  photos: Array.from({length:10},(_,i)=>`photos/${i+1}.jpg`),   // photos/1.jpg ... photos/10.jpg
+  captions: ["","","","","","","","","",""],                    // تعليق اختياري تحت كل صورة
+  secondsPerPhoto: 4.5,
+  message: [
+    "اكتب هنا الفقرة الأولى من كلامك.",
+    "اكتب هنا الفقرة الثانية.",
+    "واكتب هنا الفقرة الثالثة."
+  ],
+  signature: "من مصطفى 🤍"
+};
+/* ======================== */
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const show = id => $(id).classList.add('on');
+const hide = id => $(id).classList.remove('on');
+const song = $('song');
+song.src = CONFIG.song;
+song.volume = .7;
+
+// زر "لا ما أحبك" يهرب
+const no = $('no');
+function dodge(e){
+  e.preventDefault();
+  const w = no.offsetWidth, h = no.offsetHeight, m = 12;
+  const x = m + Math.random() * (innerWidth - w - 2*m);
+  const y = m + Math.random() * (innerHeight - h - 2*m);
+  no.style.position = 'fixed';
+  no.style.left = x + 'px';
+  no.style.top = y + 'px';
+}
+['pointerenter','pointerdown','touchstart','click'].forEach(ev => no.addEventListener(ev, dodge, {passive:false}));
+
+// الصوت
+const mute = $('mute');
+mute.onclick = () => { song.muted = !song.muted; mute.textContent = song.muted ? '🔇' : '🔊'; };
+
+$('yes').onclick = async () => {
+  song.play().catch(()=>{});
+  hide('gate'); await sleep(1800);
+  mute.classList.add('on');
+
+  show('love'); await sleep(4200); hide('love'); await sleep(1800);
+
+  // فلاش باك
+  show('memories');
+  const frame = $('frame'), ph = $('ph'), cap = $('cap');
+  for (let i = 0; i < CONFIG.photos.length; i++){
+    frame.classList.remove('show'); await sleep(1400);
+    ph.innerHTML = '';
+    const img = new Image();
+    img.alt = '';
+    img.onerror = () => { ph.textContent = '🤍'; };
+    img.src = CONFIG.photos[i];
+    ph.appendChild(img);
+    cap.textContent = CONFIG.captions[i] || '';
+    frame.style.transform = `rotate(${i % 2 ? 2 : -2}deg)`;
+    frame.classList.add('show');
+    await sleep(CONFIG.secondsPerPhoto * 1000);
+  }
+  frame.classList.remove('show'); await sleep(1400);
+  hide('memories'); await sleep(1800);
+
+  // الرسالة
+  show('letter');
+  await sleep(2500);
+  const box = $('msg');
+  for (const t of CONFIG.message){
+    const p = document.createElement('p');
+    p.textContent = t; box.appendChild(p);
+    await sleep(60); p.classList.add('in');
+    p.scrollIntoView({behavior:'smooth', block:'center'});
+    await sleep(2600 + t.length * 45);
+  }
+  const s = $('sign'); s.textContent = CONFIG.signature;
+  await sleep(60); s.classList.add('in');
+  s.scrollIntoView({behavior:'smooth', block:'center'});
+};
+</script>
+</body>
+</html>
